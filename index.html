@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#4A90D9">
+  <title>💧 喝水提醒 · 定时通知</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(145deg, #eef6ff 0%, #dce9f5 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 36px;
+      box-shadow: 0 25px 50px -10px rgba(0, 80, 150, 0.2);
+      padding: 28px 22px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 1.6rem;
+      letter-spacing: -0.5px;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .reset-btn {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      width: 44px;
+      height: 44px;
+      border-radius: 30px;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.25s ease;
+      color: #475569;
+    }
+    .reset-btn:active {
+      transform: rotate(180deg) scale(0.9);
+      background: #cbd5e1;
+    }
+
+    .progress-ring-container {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    svg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .bg-circle {
+      fill: none;
+      stroke: #e9eef3;
+      stroke-width: 12;
+    }
+    .progress-circle {
+      fill: none;
+      stroke: #4A90D9;
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+    .progress-circle.completed {
+      stroke: #10b981;
+    }
+    .progress-circle.urgent {
+      stroke: #ef4444;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .center-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 2;
+    }
+    .current-cups {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1;
+    }
+    .goal-cups {
+      font-size: 1rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+    .water-emoji {
+      font-size: 2rem;
+      margin-bottom: 4px;
+    }
+
+    .drink-btn {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      color: white;
+      font-weight: 700;
+      font-size: 1.2rem;
+      box-shadow: 0 15px 30px rgba(74, 144, 217, 0.4);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: linear-gradient(135deg, #5fa3e0, #3a7bc8);
+      border: none;
+      user-select: none;
+    }
+    .drink-btn:active {
+      transform: scale(0.9);
+    }
+    .drink-icon {
+      font-size: 2.6rem;
+    }
+
+    /* 提醒设置区域 */
+    .reminder-section {
+      width: 100%;
+      background: #fefce8;
+      border-radius: 20px;
+      padding: 16px 18px;
+      border: 2px solid #fde68a;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .reminder-title {
+      font-weight: 700;
+      color: #92400e;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .reminder-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .reminder-label {
+      font-weight: 600;
+      color: #78350f;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+    .reminder-select {
+      padding: 8px 12px;
+      border-radius: 20px;
+      border: 1px solid #fcd34d;
+      background: white;
+      font-weight: 600;
+      color: #78350f;
+      font-size: 0.85rem;
+      cursor: pointer;
+      outline: none;
+    }
+    .reminder-status {
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .reminder-status.active {
+      color: #16a34a;
+    }
+    .reminder-status.inactive {
+      color: #dc2626;
+    }
+    .toggle-btn {
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .toggle-btn.on {
+      background: #16a34a;
+      color: white;
+    }
+    .toggle-btn.off {
+      background: #e5e7eb;
+      color: #6b7280;
+    }
+    .countdown-text {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #92400e;
+      font-weight: 500;
+    }
+
+    .custom-section {
+      width: 100%;
+      background: #f8fafc;
+      border-radius: 24px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border: 1px solid #eef2f6;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .label {
+      font-weight: 600;
+      color: #334155;
+      font-size: 0.95rem;
+    }
+    .goal-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      border-radius: 30px;
+      padding: 4px 8px;
+      border: 1px solid #dce3eb;
+    }
+    .goal-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: none;
+      background: white;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+    }
+    .goal-btn:active {
+      background: #e2e8f0;
+    }
+    .goal-value {
+      font-weight: 700;
+      font-size: 1.3rem;
+      min-width: 40px;
+      text-align: center;
+      color: #0f172a;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4A90D9, #6db3f2);
+      border-radius: 20px;
+      transition: width 0.4s ease;
+    }
+
+    .volume-section {
+      width: 100%;
+      background: #f0f4ff;
+      border-radius: 20px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid #e0e7ff;
+    }
+    .volume-icon {
+      font-size: 1.5rem;
+      cursor: pointer;
+      min-width: 36px;
+      text-align: center;
+    }
+    .volume-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 8px;
+      background: linear-gradient(90deg, #4A90D9, #7EC8E3);
+      border-radius: 10px;
+      outline: none;
+      cursor: pointer;
+    }
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px;
+      height: 26px;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      border: 2px solid #4A90D9;
+    }
+    .volume-value {
+      font-weight: 700;
+      color: #1e40af;
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .cups-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .cup-badge {
+      font-size: 1.6rem;
+      opacity: 0.3;
+    }
+    .cup-badge.filled {
+      opacity: 1;
+    }
+
+    .history-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .history-title {
+      font-weight: 600;
+      color: #475569;
+      font-size: 0.9rem;
+    }
+    .clear-history {
+      color: #ef4444;
+      border: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #fee2e2;
+      cursor: pointer;
+    }
+    .history-list {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 85px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+    }
+    .time-tag {
+      background: #eef2ff;
+      color: #1e40af;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+    .empty-history {
+      color: #94a3b8;
+      font-style: italic;
+      padding: 8px 0;
+    }
+
+    /* 自定义弹窗 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .modal {
+      background: white;
+      border-radius: 28px;
+      padding: 30px 24px 24px;
+      width: 90%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: scaleIn 0.3s ease;
+    }
+    @keyframes scaleIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-emoji {
+      font-size: 4rem;
+      margin-bottom: 12px;
+    }
+    .modal-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+    .modal-message {
+      font-size: 0.95rem;
+      color: #64748b;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .modal-btn {
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: none;
+      transition: 0.2s;
+    }
+    .modal-btn:active {
+      transform: scale(0.95);
+    }
+    .modal-btn.primary {
+      background: #4A90D9;
+      color: white;
+    }
+    .modal-btn.success {
+      background: #10b981;
+      color: white;
+    }
+    .modal-btn.danger {
+      background: #ef4444;
+      color: white;
+    }
+    .modal-btn.secondary {
+      background: #e5e7eb;
+      color: #6b7280;
+    }
+
+    .toast {
+      position: fixed;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 28px;
+      border-radius: 30px;
+      font-weight: 600;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title"><span>💧</span>喝水提醒</div>
+      <button class="reset-btn" id="resetButton">↺</button>
+    </div>
+
+    <div class="progress-ring-container">
+      <svg viewBox="0 0 200 200">
+        <circle class="bg-circle" cx="100" cy="100" r="90"/>
+        <circle class="progress-circle" id="progressCircle" cx="100" cy="100" r="90"
+                stroke-dasharray="565.48" stroke-dashoffset="0"/>
+      </svg>
+      <div class="center-text">
+        <div class="water-emoji" id="waterEmoji">💙</div>
+        <div class="current-cups" id="currentCups">0</div>
+        <div class="goal-cups" id="goalDisplay">/ 8 杯</div>
+      </div>
+    </div>
+
+    <button class="drink-btn" id="drinkButton">
+      <span class="drink-icon">🥤</span>
+      <span>喝水</span>
+    </button>
+
+    <!-- ⏰ 定时提醒设置 -->
+    <div class="reminder-section">
+      <div class="reminder-title">⏰ 定时喝水提醒</div>
+      <div class="reminder-row">
+        <span class="reminder-label">提醒间隔：</span>
+        <select class="reminder-select" id="reminderInterval">
+          <option value="15">15 分钟</option>
+          <option value="30">30 分钟</option>
+          <option value="45" selected>45 分钟</option>
+          <option value="60">60 分钟</option>
+          <option value="90">90 分钟</option>
+          <option value="120">2 小时</option>
+        </select>
+      </div>
+      <div class="reminder-row">
+        <span class="reminder-label">提醒状态：</span>
+        <span class="reminder-status active" id="reminderStatus">● 运行中</span>
+        <button class="toggle-btn on" id="toggleReminder">关闭提醒</button>
+      </div>
+      <div class="countdown-text" id="countdownText">下次提醒：45 分钟后</div>
+    </div>
+
+    <div class="volume-section">
+      <span class="volume-icon" id="volumeIcon">🔊</span>
+      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="70">
+      <span class="volume-value" id="volumeValue">70%</span>
+    </div>
+
+    <div class="custom-section">
+      <div class="row">
+        <span class="label">🎯 每日目标杯数</span>
+        <div class="goal-control">
+          <button class="goal-btn" id="decreaseGoal">−</button>
+          <span class="goal-value" id="goalValue">8</span>
+          <button class="goal-btn" id="increaseGoal">+</button>
+        </div>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="cups-grid" id="cupsGrid"></div>
+    </div>
+
+    <div class="history-header">
+      <span class="history-title">📋 今日喝水记录</span>
+      <button class="clear-history" id="clearHistoryBtn">清空记录</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="empty-history">还没有喝水，快开始吧</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="modal-overlay" id="modalOverlay" style="display: none;"></div>
+
+  <script>
+    (function() {
+      const progressCircle = document.getElementById('progressCircle');
+      const currentCupsSpan = document.getElementById('currentCups');
+      const goalDisplay = document.getElementById('goalDisplay');
+      const waterEmoji = document.getElementById('waterEmoji');
+      const progressFill = document.getElementById('progressFill');
+      const cupsGrid = document.getElementById('cupsGrid');
+      const historyList = document.getElementById('historyList');
+      const drinkButton = document.getElementById('drinkButton');
+      const resetButton = document.getElementById('resetButton');
+      const decreaseGoalBtn = document.getElementById('decreaseGoal');
+      const increaseGoalBtn = document.getElementById('increaseGoal');
+      const goalValueSpan = document.getElementById('goalValue');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const volumeValue = document.getElementById('volumeValue');
+      const volumeIcon = document.getElementById('volumeIcon');
+      const toast = document.getElementById('toast');
+      const modalOverlay = document.getElementById('modalOverlay');
+      const reminderInterval = document.getElementById('reminderInterval');
+      const reminderStatus = document.getElementById('reminderStatus');
+      const toggleReminder = document.getElementById('toggleReminder');
+      const countdownText = document.getElementById('countdownText');
+
+      const CIRCUMFERENCE = 2 * Math.PI * 90;
+      const STORAGE_KEY = 'waterReminder_v3';
+
+      let dailyGoal = 8;
+      let currentCups = 0;
+      let drinkHistory = [];
+      let volumeLevel = 70;
+      let isMuted = false;
+      let audioContext = null;
+
+      // 定时提醒相关
+      let reminderEnabled = true;
+      let reminderMinutes = 45;
+      let reminderTimer = null;
+      let lastDrinkTime = Date.now();
+      let notificationPermission = 'default';
+
+      function initAudioContext() {
+        if (!audioContext) {
+          try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          } catch (e) {}
+        }
+        if (audioContext && audioContext.state === 'suspended') {
+          audioContext.resume();
+        }
+        return audioContext;
+      }
+
+      function playWaterSound() {
+        if (isMuted || volumeLevel === 0) return;
+        const ctx = initAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const vol = volumeLevel / 100;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(vol, now);
+        master.connect(ctx.destination);
+
+        [1200, 800, 2000].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(master);
+          osc.type = i === 1 ? 'triangle' : 'sine';
+          const t = now + i * 0.06;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.5, t + 0.15);
+          gain.gain.setValueAtTime(0.35, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+
+      function playReminderSound() {
+        if (isMuted || volumeLevel === 0) return;
+        const ctx = initAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const vol = volumeLevel / 100;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(vol, now);
+        master.connect(ctx.destination);
+
+        // 重复三次短促音
+        for (let r = 0; r < 3; r++) {
+          const t = now + r * 0.4;
+          [880, 1100].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(master);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t + i * 0.1);
+            gain.gain.setValueAtTime(0.3, t + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.2);
+            osc.start(t + i * 0.1);
+            osc.stop(t + i * 0.1 + 0.25);
+          });
+        }
+      }
+
+      function playAchievementSound() {
+        if (isMuted || volumeLevel === 0) return;
+        const ctx = initAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const vol = volumeLevel / 100;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(vol, now);
+        master.connect(ctx.destination);
+        [523, 659, 784, 1047].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(master);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.1);
+          gain.gain.setValueAtTime(0.3, now + i * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.3);
+          osc.start(now + i * 0.1);
+          osc.stop(now + i * 0.1 + 0.35);
+        });
+      }
+
+      function showToast(msg, duration = 2000) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+      }
+
+      // ---------- 自定义弹窗 ----------
+      function showModal(config) {
+        const { emoji, title, message, buttons } = config;
+        let btnsHTML = '';
+        buttons.forEach((btn, i) => {
+          btnsHTML += `<button class="modal-btn ${btn.type || 'primary'}" data-index="${i}">${btn.text}</button>`;
+        });
+        modalOverlay.innerHTML = `
+          <div class="modal">
+            <div class="modal-emoji">${emoji}</div>
+            <div class="modal-title">${title}</div>
+            <div class="modal-message">${message}</div>
+            <div class="modal-buttons">${btnsHTML}</div>
+          </div>
+        `;
+        modalOverlay.style.display = 'flex';
+
+        // 绑定按钮事件
+        modalOverlay.querySelectorAll('.modal-btn').forEach(btnEl => {
+          btnEl.addEventListener('click', function() {
+            const index = parseInt(this.dataset.index);
+            const btnConfig = buttons[index];
+            if (btnConfig.callback) btnConfig.callback();
+            closeModal();
+          });
+        });
+
+        // 点击背景关闭（仅当有取消按钮时）
+        modalOverlay.addEventListener('click', function(e) {
+          if (e.target === modalOverlay) {
+            const cancelBtn = buttons.find(b => b.type === 'secondary');
+            if (cancelBtn && cancelBtn.callback) cancelBtn.callback();
+            closeModal();
+          }
+        });
+      }
+
+      function closeModal() {
+        modalOverlay.style.display = 'none';
+        modalOverlay.innerHTML = '';
+      }
+
+      // ---------- 浏览器通知 ----------
+      function requestNotificationPermission() {
+        if ('Notification' in window) {
+          Notification.requestPermission().then(perm => {
+            notificationPermission = perm;
+            if (perm === 'granted') {
+              showToast('✅ 通知已开启');
+            } else if (perm === 'denied') {
+              showToast('⚠️ 通知被拒绝');
+            }
+          });
+        }
+      }
+
+      function sendNotification(title, body) {
+        if ('Notification' in window && notificationPermission === 'granted') {
+          try {
+            const n = new Notification(title, {
+              body: body,
+              icon: '💧',
+              tag: 'water-reminder',
+              requireInteraction: true,
+            });
+            setTimeout(() => n.close(), 8000);
+          } catch (e) {}
+        }
+      }
+
+      // ---------- 定时提醒 ----------
+      function startReminderTimer() {
+        stopReminderTimer();
+        if (!reminderEnabled) return;
+        
+        reminderTimer = setInterval(() => {
+          const now = Date.now();
+          const elapsed = now - lastDrinkTime;
+          const intervalMs = reminderMinutes * 60 * 1000;
+          
+          if (elapsed >= intervalMs) {
+            triggerReminder();
+            lastDrinkTime = now; // 重置计时
+          }
+          
+          updateCountdown();
+        }, 1000);
+      }
+
+      function stopReminderTimer() {
+        if (reminderTimer) {
+          clearInterval(reminderTimer);
+          reminderTimer = null;
+        }
+      }
+
+      function triggerReminder() {
+        // 播放提醒音
+        playReminderSound();
+        
+        // 发送浏览器通知
+        sendNotification('💧 该喝水啦！', `你已经 ${reminderMinutes} 分钟没喝水了，快起来喝一杯吧！`);
+        
+        // 显示自定义弹窗
+        showModal({
+          emoji: '⏰',
+          title: '该喝水啦！',
+          message: `已经过去 ${reminderMinutes} 分钟了，记得喝一杯水保持健康哦～`,
+          buttons: [
+            {
+              text: '🥤 喝水打卡',
+              type: 'primary',
+              callback: () => {
+                addDrink(true);
+              }
+            },
+            {
+              text: '稍后提醒',
+              type: 'secondary',
+              callback: () => {
+                lastDrinkTime = Date.now() - (reminderMinutes - 5) * 60 * 1000; // 5分钟后再提醒
+                showToast('⏰ 5分钟后再次提醒');
+              }
+            }
+          ]
+        });
+        
+        // 震动
+        if (navigator.vibrate) {
+          navigator.vibrate([200, 100, 200]);
+        }
+      }
+
+      function updateCountdown() {
+        if (!reminderEnabled) {
+          countdownText.textContent = '提醒已关闭';
+          return;
+        }
+        const now = Date.now();
+        const elapsed = now - lastDrinkTime;
+        const intervalMs = reminderMinutes * 60 * 1000;
+        const remaining = Math.max(0, intervalMs - elapsed);
+        const mins = Math.floor(remaining / 60000);
+        const secs = Math.floor((remaining % 60000) / 1000);
+        
+        if (remaining <= 0) {
+          countdownText.textContent = '⏰ 该喝水了！';
+          progressCircle.classList.add('urgent');
+        } else {
+          countdownText.textContent = `下次提醒：${mins} 分 ${secs} 秒后`;
+          progressCircle.classList.remove('urgent');
+        }
+      }
+
+      function toggleReminderState() {
+        reminderEnabled = !reminderEnabled;
+        if (reminderEnabled) {
+          lastDrinkTime = Date.now();
+          startReminderTimer();
+          reminderStatus.textContent = '● 运行中';
+          reminderStatus.className = 'reminder-status active';
+          toggleReminder.textContent = '关闭提醒';
+          toggleReminder.className = 'toggle-btn on';
+          showToast('✅ 定时提醒已开启');
+        } else {
+          stopReminderTimer();
+          reminderStatus.textContent = '○ 已关闭';
+          reminderStatus.className = 'reminder-status inactive';
+          toggleReminder.textContent = '开启提醒';
+          toggleReminder.className = 'toggle-btn off';
+          countdownText.textContent = '提醒已关闭';
+          progressCircle.classList.remove('urgent');
+          showToast('⏸️ 定时提醒已关闭');
+        }
+        saveToStorage();
+      }
+
+      // ---------- 存储 ----------
+      function getTodayDateString() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      }
+
+      function loadFromStorage() {
+        try {
+          const stored = localStorage.getItem(STORAGE_KEY);
+          if (stored) {
+            const data = JSON.parse(stored);
+            const today = getTodayDateString();
+            if (data.date !== today) {
+              currentCups = 0;
+              drinkHistory = [];
+            } else {
+              currentCups = data.currentCups || 0;
+              drinkHistory = data.drinkHistory || [];
+            }
+            dailyGoal = data.dailyGoal || 8;
+            volumeLevel = data.volumeLevel || 70;
+            isMuted = data.isMuted || false;
+            reminderEnabled = data.reminderEnabled !== false;
+            reminderMinutes = data.reminderMinutes || 45;
+            lastDrinkTime = data.lastDrinkTime || Date.now();
+            notificationPermission = data.notificationPermission || 'default';
+          }
+        } catch (e) {}
+        
+        if (dailyGoal < 1) dailyGoal = 1;
+        if (dailyGoal > 20) dailyGoal = 20;
+        if (currentCups > dailyGoal) currentCups = dailyGoal;
+        if (volumeLevel < 0) volumeLevel = 0;
+        if (volumeLevel > 100) volumeLevel = 100;
+      }
+
+      function saveToStorage() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          date: getTodayDateString(),
+          currentCups, drinkHistory, dailyGoal,
+          volumeLevel, isMuted,
+          reminderEnabled, reminderMinutes,
+          lastDrinkTime, notificationPermission
+        }));
+      }
+
+      function formatTime() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      }
+
+      function updateUI() {
+        currentCupsSpan.textContent = currentCups;
+        goalDisplay.textContent = `/ ${dailyGoal} 杯`;
+        goalValueSpan.textContent = dailyGoal;
+        const progress = dailyGoal > 0 ? Math.min(currentCups / dailyGoal, 1) : 0;
+        progressCircle.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+        if (currentCups >= dailyGoal && dailyGoal > 0) {
+          progressCircle.classList.add('completed');
+          waterEmoji.textContent = '🎉';
+        } else {
+          progressCircle.classList.remove('completed');
+          waterEmoji.textContent = '💙';
+        }
+        progressFill.style.width = `${progress * 100}%`;
+        renderCupsGrid();
+        renderHistory();
+        updateVolumeUI();
+        updateReminderUI();
+        saveToStorage();
+      }
+
+      function updateVolumeUI() {
+        volumeSlider.value = volumeLevel;
+        volumeValue.textContent = volumeLevel + '%';
+        volumeIcon.textContent = isMuted || volumeLevel === 0 ? '🔇' : volumeLevel < 30 ? '🔉' : '🔊';
+      }
+
+      function updateReminderUI() {
+        reminderInterval.value = reminderMinutes;
+        if (reminderEnabled) {
+          reminderStatus.textContent = '● 运行中';
+          reminderStatus.className = 'reminder-status active';
+          toggleReminder.textContent = '关闭提醒';
+          toggleReminder.className = 'toggle-btn on';
+        } else {
+          reminderStatus.textContent = '○ 已关闭';
+          reminderStatus.className = 'reminder-status inactive';
+          toggleReminder.textContent = '开启提醒';
+          toggleReminder.className = 'toggle-btn off';
+        }
+        updateCountdown();
+      }
+
+      function renderCupsGrid() {
+        let html = '';
+        for (let i = 0; i < dailyGoal; i++) {
+          html += `<span class="cup-badge ${i < currentCups ? 'filled' : ''}">${i < currentCups ? '💧' : '🤍'}</span>`;
+        }
+        cupsGrid.innerHTML = html;
+      }
+
+      function renderHistory() {
+        historyList.innerHTML = '';
+        if (drinkHistory.length === 0) {
+          historyList.innerHTML = '<div class="empty-history">还没有喝水记录</div>';
+          return;
+        }
+        [...drinkHistory].reverse().forEach(t => {
+          const tag = document.createElement('span');
+          tag.className = 'time-tag';
+          tag.textContent = `🕒 ${t}`;
+          historyList.appendChild(tag);
+        });
+      }
+
+      function addDrink(fromReminder = false) {
+        if (currentCups >= dailyGoal) {
+          showToast('🎯 今日目标已达成！');
+          return;
+        }
+        currentCups++;
+        drinkHistory.push(formatTime());
+        lastDrinkTime = Date.now(); // 重置提醒计时
+        updateUI();
+        
+        if (!fromReminder) {
+          playWaterSound();
+        }
+        
+        if (navigator.vibrate) navigator.vibrate(25);
+        
+        if (currentCups === dailyGoal) {
+          setTimeout(() => {
+            playAchievementSound();
+            showModal({
+              emoji: '🎉',
+              title: '目标达成！',
+              message: `太棒了！你今天已经喝了 ${dailyGoal} 杯水，继续保持！`,
+              buttons: [{ text: '👍 好的', type: 'success', callback: () => {} }]
+            });
+          }, 400);
+        }
+      }
+
+      function resetTodayProgress() {
+        showModal({
+          emoji: '🔄',
+          title: '重置今日进度',
+          message: '确定要清空今天的所有喝水记录吗？此操作不可恢复。',
+          buttons: [
+            {
+              text: '✅ 确定重置',
+              type: 'danger',
+              callback: () => {
+                currentCups = 0;
+                drinkHistory = [];
+                updateUI();
+                showToast('✅ 已重置今日进度');
+              }
+            },
+            { text: '取消', type: 'secondary', callback: () => {} }
+          ]
+        });
+      }
+
+      function setVolume(value) {
+        volumeLevel = value;
+        if (volumeLevel > 0) isMuted = false;
+        updateUI();
+      }
+
+      function toggleMute() {
+        isMuted = !isMuted;
+        if (!isMuted && volumeLevel === 0) volumeLevel = 50;
+        updateUI();
+        showToast(isMuted ? '🔇 已静音' : '🔊 已开启');
+        if (!isMuted) {
+          initAudioContext();
+          setTimeout(() => {
+            const ctx = initAudioContext();
+            if (!ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.25);
+          }, 150);
+        }
+      }
+
+      function changeGoal(delta) {
+        const newGoal = dailyGoal + delta;
+        if (newGoal < 1 || newGoal > 20) {
+          showToast('杯数范围 1-20');
+          return;
+        }
+        dailyGoal = newGoal;
+        if (currentCups > dailyGoal) {
+          currentCups = dailyGoal;
+          drinkHistory = drinkHistory.slice(0, dailyGoal);
+        }
+        updateUI();
+        showToast(`🎯 目标已设为 ${dailyGoal} 杯`);
+      }
+
+      // ---------- 事件绑定 ----------
+      drinkButton.addEventListener('click', () => addDrink());
+      resetButton.addEventListener('click', resetTodayProgress);
+      clearHistoryBtn.addEventListener('click', resetTodayProgress);
+      decreaseGoalBtn.addEventListener('click', () => changeGoal(-1));
+      increaseGoalBtn.addEventListener('click', () => changeGoal(1));
+      volumeSlider.addEventListener('input', e => setVolume(parseInt(e.target.value)));
+      volumeIcon.addEventListener('click', toggleMute);
+      toggleReminder.addEventListener('click', toggleReminderState);
+      reminderInterval.addEventListener('change', () => {
+        reminderMinutes = parseInt(reminderInterval.value);
+        lastDrinkTime = Date.now();
+        if (reminderEnabled) {
+          stopReminderTimer();
+          startReminderTimer();
+        }
+        updateUI();
+        showToast(`⏰ 间隔设为 ${reminderMinutes} 分钟`);
+      });
+
+      goalValueSpan.addEventListener('dblclick', () => {
+        const input = prompt('每日目标杯数 (1-20)', dailyGoal);
+        if (input !== null) {
+          const num = parseInt(input);
+          if (!isNaN(num) && num >= 1 && num <= 20) {
+            dailyGoal = num;
+            if (currentCups > dailyGoal) {
+              currentCups = dailyGoal;
+              drinkHistory = drinkHistory.slice(0, dailyGoal);
+            }
+            updateUI();
+          } else {
+            showToast('请输入1-20的数字');
+          }
+        }
+      });
+
+      document.addEventListener('click', () => {
+        initAudioContext();
+        if (notificationPermission === 'default') {
+          requestNotificationPermission();
+        }
+      }, { once: true });
+
+      // ---------- 初始化 ----------
+      function init() {
+        loadFromStorage();
+        progressCircle.style.strokeDasharray = CIRCUMFERENCE;
+        updateUI();
+        
+        if (reminderEnabled) {
+          startReminderTimer();
+        }
+        
+        // 检查通知权限
+        if ('Notification' in window) {
+          notificationPermission = Notification.permission;
+        }
+        
+        // 恢复上次提醒时间
+        if (!lastDrinkTime || lastDrinkTime > Date.now()) {
+          lastDrinkTime = Date.now();
+        }
+      }
+
+      init();
+      window.addEventListener('beforeunload', saveToStorage);
+
+    })();
+  </script>
+</body>
+</html>
